@@ -25,15 +25,6 @@ pub struct Cli {
 
     #[arg(long, default_value = "./matches")]
     pub out_dir: PathBuf,
-
-    #[arg(long, default_value_t = false)]
-    pub save_peerid: bool,
-
-    #[arg(long, default_value_t = false)]
-    pub save_raw64: bool,
-
-    #[arg(long, default_value_t = false)]
-    pub save_json: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -44,9 +35,6 @@ pub struct Config {
     pub stop_after: u64,
     pub threads: usize,
     pub out_dir: PathBuf,
-    pub save_peerid: bool,
-    pub save_raw64: bool,
-    pub save_json: bool,
 }
 
 impl Cli {
@@ -90,15 +78,14 @@ impl Cli {
             stop_after: self.stop_after,
             threads: self.threads,
             out_dir: self.out_dir,
-            save_peerid: self.save_peerid,
-            save_raw64: self.save_raw64,
-            save_json: self.save_json,
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use clap::Parser as _;
+
     use super::Cli;
 
     fn base_cli(pattern: &str) -> Cli {
@@ -108,9 +95,6 @@ mod tests {
             stop_after: 10,
             threads: 1,
             out_dir: "./matches".into(),
-            save_peerid: false,
-            save_raw64: false,
-            save_json: false,
         }
     }
 
@@ -151,5 +135,13 @@ mod tests {
         cli.stop_after = 0;
         let err = cli.validate().expect_err("must reject stop-after zero");
         assert!(err.contains("--stop-after"));
+    }
+
+    #[test]
+    fn rejects_legacy_save_flags() {
+        let err = Cli::try_parse_from(["k51-vanity", "--pattern", "abc", "--save-json"])
+            .expect_err("legacy flag must be rejected");
+        let msg = err.to_string();
+        assert!(msg.contains("--save-json"));
     }
 }

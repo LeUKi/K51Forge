@@ -110,9 +110,6 @@ pub fn run(config: &Config, state: Arc<SharedState>) -> Result<RunSummary, Strin
     let matcher = PatternMatcher::new(config.pattern_match.clone());
     let export_options = ExportOptions {
         out_dir: config.out_dir.clone(),
-        save_peerid: config.save_peerid,
-        save_raw64: config.save_raw64,
-        save_json: config.save_json,
         pattern_input: config.pattern_input.clone(),
         case_sensitive: config.case_sensitive,
     };
@@ -164,14 +161,9 @@ fn worker_loop(
         let k51 = derive::k51_for_public_key(&pubkey)?;
 
         if matcher.is_match(&k51) {
-            let peer_id_b58 = if export_options.save_peerid {
-                Some(derive::peer_id_for_public_key(&pubkey)?)
-            } else {
-                None
-            };
+            let peer_id_b58 = derive::peer_id_for_public_key(&pubkey)?;
 
-            let wrote =
-                export::export_match(&signing, &k51, peer_id_b58.as_deref(), export_options)?;
+            let wrote = export::export_match(&signing, &k51, &peer_id_b58, export_options)?;
             if wrote {
                 let maybe_total = state.try_record_found();
                 match maybe_total {
@@ -224,9 +216,6 @@ mod tests {
             stop_after: 2,
             threads: 2,
             out_dir,
-            save_peerid: false,
-            save_raw64: false,
-            save_json: false,
         }
     }
 
